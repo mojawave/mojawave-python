@@ -72,12 +72,15 @@ class Transport:
         max_retries: int = 2,
         session: Optional[requests.Session] = None,
         user_agent: Optional[str] = None,
+        default_headers: Optional[Mapping[str, str]] = None,
     ) -> None:
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.max_retries = max_retries
+        self._owns_session = session is None
         self._session = session or requests.Session()
+        self._default_headers = dict(default_headers or {})
         self._user_agent = user_agent or f"mojawave-python/{__version__}"
         self.last_rate_limit: Optional[RateLimit] = None
 
@@ -106,6 +109,7 @@ class Transport:
             "Accept": "application/json",
             "User-Agent": self._user_agent,
         }
+        headers.update(self._default_headers)
         if extra_headers:
             headers.update(extra_headers)
 
@@ -207,4 +211,6 @@ class Transport:
         return random.uniform(0, min(8.0, 0.5 * (2 ** attempt)))
 
     def close(self) -> None:
-        self._session.close()
+        # A session passed in (yours, or a parent client's for for_customer) is left open.
+        if self._owns_session:
+            self._session.close()
