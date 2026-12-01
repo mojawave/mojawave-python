@@ -7,9 +7,17 @@ API key needs the ``reseller:manage`` permission.
 from __future__ import annotations
 
 import uuid
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence, cast
 
 from .._transport import Transport
+
+
+def _obj(data: Any) -> Dict[str, Any]:
+    return cast(Dict[str, Any], data)
+
+
+def _list(data: Any) -> List[Dict[str, Any]]:
+    return cast(List[Dict[str, Any]], data)
 
 
 class ResellerResource:
@@ -18,7 +26,7 @@ class ResellerResource:
 
     def customers(self) -> List[Dict[str, Any]]:
         """Customers attached to you."""
-        return self._transport.request("GET", "/reseller/customers")
+        return _list(self._transport.request("GET", "/reseller/customers"))
 
     def create_customer(
         self,
@@ -35,10 +43,10 @@ class ResellerResource:
             body["phone"] = phone
         if business_type is not None:
             body["business_type"] = business_type
-        return self._transport.request("POST", "/reseller/customers", json=body)
+        return _obj(self._transport.request("POST", "/reseller/customers", json=body))
 
     def customer(self, customer_id: str) -> Dict[str, Any]:
-        return self._transport.request("GET", f"/reseller/customers/{customer_id}")
+        return _obj(self._transport.request("GET", f"/reseller/customers/{customer_id}"))
 
     def set_prices(
         self,
@@ -69,18 +77,18 @@ class ResellerResource:
         body: Dict[str, Any] = {"credits": credits, "service_type": service_type}
         if note is not None:
             body["note"] = note
-        return self._transport.request(
+        return _obj(self._transport.request(
             "POST",
             f"/reseller/customers/{customer_id}/wallet/transfer",
             json=body,
             extra_headers={"Idempotency-Key": idempotency_key or str(uuid.uuid4())},
-        )
+        ))
 
     def usage(self, customer_id: str, days: int = 30) -> Dict[str, Any]:
-        return self._transport.request(
+        return _obj(self._transport.request(
             "GET", f"/reseller/customers/{customer_id}/usage", params={"days": days}
-        )
+        ))
 
     def commissions(self) -> Dict[str, Any]:
         """Commissions earned when your customers buy credits directly from MojaWave."""
-        return self._transport.request("GET", "/reseller/commissions")
+        return _obj(self._transport.request("GET", "/reseller/commissions"))

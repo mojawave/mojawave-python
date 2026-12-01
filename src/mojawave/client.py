@@ -67,8 +67,10 @@ class MojaWave:
 
         self.environment = environment
         self.on_behalf_of = on_behalf_of
-        self._settings = dict(api_key=api_key, environment=environment, base_url=base_url,
-                              timeout=timeout, max_retries=max_retries)
+        self._api_key = api_key
+        self._base_url = base_url
+        self._timeout = timeout
+        self._max_retries = max_retries
         self._transport = Transport(
             api_key,
             base_url=base_url,
@@ -95,7 +97,15 @@ class MojaWave:
 
         if not customer_id:
             raise ValueError("for_customer needs a customer id.")
-        return MojaWave(**self._settings, session=self._transport._session, on_behalf_of=customer_id)
+        return MojaWave(
+            self._api_key,
+            environment=self.environment,
+            base_url=self._base_url,
+            timeout=self._timeout,
+            max_retries=self._max_retries,
+            session=self._transport._session,
+            on_behalf_of=customer_id,
+        )
 
     @property
     def rate_limit(self) -> Optional[RateLimit]:
