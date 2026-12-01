@@ -92,6 +92,21 @@ print(balances.sms.balance, balances.sms.is_low_balance)
 print(balances.email.balance)
 ```
 
+## Resellers: sending for your customers
+
+If MojaWave has made your account a reseller, one API key (with the
+`reseller:manage` and `sms:send` permissions) can act as any of your customers:
+
+```python
+shop = client.for_customer(customer_id)  # id from client.reseller.create_customer
+shop.sms.send(to="+255712345678", sender="DUKAMASTA", message="Ofa leo!")
+print(shop.credits.balance().sms.balance)  # the customer's balance
+```
+
+The customer's wallet is charged and its sender IDs (or one you shared) apply.
+`for_customer` works for sending, bulk jobs, message lookups, sender IDs and
+balances; other endpoints answer `400 ON_BEHALF_NOT_SUPPORTED`.
+
 ## Webhooks
 
 MojaWave signs every webhook with an `X-MojaWave-Signature` header (HMAC-SHA256

@@ -11,9 +11,9 @@ check credit balances, and verify webhooks.
 
 from __future__ import annotations
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
-from .client import MojaWave
+from .client import ON_BEHALF_HEADER, MojaWave
 from .errors import (
     APIConnectionError,
     APITimeoutError,
@@ -44,6 +44,7 @@ from .webhooks import (
 __all__ = [
     "__version__",
     "MojaWave",
+    "ON_BEHALF_HEADER",
     # errors
     "MojaWaveError",
     "APIConnectionError",
