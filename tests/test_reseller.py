@@ -71,3 +71,41 @@ def test_for_customer_refuses_an_empty_id(client):
     import pytest
     with pytest.raises(ValueError):
         client.for_customer("")
+
+
+@responses.activate
+def test_managed_customer_fields(client):
+    responses.post(f"{BASE}/reseller/customers", status=201, json={"data": {"id": "c1", "email": None}})
+    client.reseller.create_customer(name="Ngosha", owner_name="Juma", phone="0712345678",
+                                    managed_by_reseller=True, external_ref="dm:1",
+                                    prices=[{"min_credits": 1, "price_per_credit": 25}])
+    body = json.loads(responses.calls[0].request.body)
+    assert body == {"name": "Ngosha", "owner_name": "Juma", "phone": "0712345678", "external_ref": "dm:1",
+                    "managed_by_reseller": True, "prices": [{"min_credits": 1, "price_per_credit": "25"}]}
+
+
+@responses.activate
+def test_customer_by_external_ref_and_transfer_lookup(client):
+    responses.get(f"{BASE}/reseller/customers", json={"data": []})
+    responses.get(f"{BASE}/reseller/transfers", json={"data": {"items": [{"transfer_id": "t1"}], "next_cursor": None}})
+    assert client.reseller.customer_by_external_ref("none") is None
+    page = client.reseller.transfers(idempotency_key="sms_purchase:1")
+    assert page["items"][0]["transfer_id"] == "t1"
+    assert "idempotency_key=sms_purchase%3A1" in responses.calls[1].request.url
+
+
+@responses.activate
+def test_reverse_close_detach_thresholds(client):
+    responses.post(f"{BASE}/reseller/transfers/t1/reverse", status=201, json={"data": {}})
+    responses.post(f"{BASE}/reseller/customers/c1/close", json={"data": {}})
+    responses.post(f"{BASE}/reseller/customers/c1/detach", json={"data": {}})
+    responses.put(f"{BASE}/reseller/low-balance-threshold", json={"data": {"defaults": {"sms": 50}}})
+    client.reseller.reverse_transfer("t1", credits=100, reason="payment_reversed")
+    client.reseller.close_customer("c1", unused_credits="forfeit")
+    client.reseller.detach_customer("c1", email="a@b.co")
+    client.reseller.set_default_low_balance_threshold(50, apply_to_existing=True)
+    rev, close, detach, thr = responses.calls
+    assert rev.request.headers["Idempotency-Key"]
+    assert json.loads(close.request.body) == {"unused_credits": "forfeit"}
+    assert json.loads(detach.request.body) == {"email": "a@b.co"}
+    assert json.loads(thr.request.body)["apply_to_existing"] is True
