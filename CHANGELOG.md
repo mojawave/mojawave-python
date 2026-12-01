@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 - Reseller API v2 (needs the matching backend):
   - `create_customer` takes `managed_by_reseller`, `external_ref` and `prices`; `email` is optional for managed customers; `customer_by_external_ref()`.
   - `prices()`, `default_prices()`, `set_default_prices()`, `clear_default_prices()`.
